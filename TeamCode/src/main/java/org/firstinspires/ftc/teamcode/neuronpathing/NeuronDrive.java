@@ -36,6 +36,18 @@ public class NeuronDrive {
 
     public final NeuronLocalizer localizer;
     private final DcMotorEx frontLeft, frontRight, backLeft, backRight;
+    // 8-motor drive: a second motor on each corner, always given the same power as its partner
+    private final DcMotorEx motor1, motor2, motor3, motor4; // FL, FR, BL, BR partners
+
+    /** Hardware config names of the second motor on each corner. */
+    public static String MOTOR1_NAME = "motor1"; // with frontLeft
+    public static String MOTOR2_NAME = "motor2"; // with frontRight
+    public static String MOTOR3_NAME = "motor3"; // with backLeft
+    public static String MOTOR4_NAME = "motor4"; // with backRight
+    /** Directions of the second motors. Default = same as their partner (left side reversed).
+     *  If a partner motor fights its corner (check with Neuron Motor Debug), flip it here. */
+    public static boolean MOTOR1_REVERSED = true, MOTOR2_REVERSED = false,
+            MOTOR3_REVERSED = true, MOTOR4_REVERSED = false;
 
     public Pose2D pose = new Pose2D(0, 0, 0);
 
@@ -87,8 +99,13 @@ public class NeuronDrive {
         frontRight = hwMap.get(DcMotorEx.class, frontRightName);
         backLeft = hwMap.get(DcMotorEx.class, backLeftName);
         backRight = hwMap.get(DcMotorEx.class, backRightName);
+        motor1 = hwMap.get(DcMotorEx.class, MOTOR1_NAME);
+        motor2 = hwMap.get(DcMotorEx.class, MOTOR2_NAME);
+        motor3 = hwMap.get(DcMotorEx.class, MOTOR3_NAME);
+        motor4 = hwMap.get(DcMotorEx.class, MOTOR4_NAME);
 
-        for (DcMotorEx motor : new DcMotorEx[]{frontLeft, frontRight, backLeft, backRight}) {
+        for (DcMotorEx motor : new DcMotorEx[]{frontLeft, frontRight, backLeft, backRight,
+                motor1, motor2, motor3, motor4}) {
             motor.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
             motor.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
             motor.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
@@ -97,6 +114,10 @@ public class NeuronDrive {
         // Standard goBILDA/REV mecanum wiring: left side motors reversed.
         frontLeft.setDirection(DcMotorEx.Direction.REVERSE);
         backLeft.setDirection(DcMotorEx.Direction.REVERSE);
+        motor1.setDirection(MOTOR1_REVERSED ? DcMotorEx.Direction.REVERSE : DcMotorEx.Direction.FORWARD);
+        motor2.setDirection(MOTOR2_REVERSED ? DcMotorEx.Direction.REVERSE : DcMotorEx.Direction.FORWARD);
+        motor3.setDirection(MOTOR3_REVERSED ? DcMotorEx.Direction.REVERSE : DcMotorEx.Direction.FORWARD);
+        motor4.setDirection(MOTOR4_REVERSED ? DcMotorEx.Direction.REVERSE : DcMotorEx.Direction.FORWARD);
     }
 
     /** Convenience constructor with the common "frontLeft/frontRight/backLeft/backRight" hardware config names. */
@@ -238,10 +259,22 @@ public class NeuronDrive {
     }
 
     public void setDrivePower(double lFPower, double rFPower, double lBPower, double rBPower) {
-        frontLeft.setPower(Range.clip(lFPower, -maxSpeed, maxSpeed));
-        frontRight.setPower(Range.clip(rFPower, -maxSpeed, maxSpeed));
-        backLeft.setPower(Range.clip(lBPower, -maxSpeed, maxSpeed));
-        backRight.setPower(Range.clip(rBPower, -maxSpeed, maxSpeed));
+        setCornerPowers(Range.clip(lFPower, -maxSpeed, maxSpeed),
+                Range.clip(rFPower, -maxSpeed, maxSpeed),
+                Range.clip(lBPower, -maxSpeed, maxSpeed),
+                Range.clip(rBPower, -maxSpeed, maxSpeed));
+    }
+
+    // Sets both motors on each corner (8-motor drive) to the same power.
+    private void setCornerPowers(double lF, double rF, double lB, double rB) {
+        frontLeft.setPower(lF);
+        motor1.setPower(lF);
+        frontRight.setPower(rF);
+        motor2.setPower(rF);
+        backLeft.setPower(lB);
+        motor3.setPower(lB);
+        backRight.setPower(rB);
+        motor4.setPower(rB);
     }
 
     /** Max wheel power for drive(), i.e. manual TeleOp driving. */
@@ -287,10 +320,8 @@ public class NeuronDrive {
         rotX *= 1.1; // counteract strafing being slightly weaker than forward/back
 
         double denom = Math.max(Math.abs(rotY) + Math.abs(rotX) + Math.abs(rx), 1);
-        frontLeft.setPower((rotY + rotX + rx) / denom);
-        backLeft.setPower((rotY - rotX + rx) / denom);
-        frontRight.setPower((rotY - rotX - rx) / denom);
-        backRight.setPower((rotY + rotX - rx) / denom);
+        setCornerPowers((rotY + rotX + rx) / denom, (rotY - rotX - rx) / denom,
+                (rotY - rotX + rx) / denom, (rotY + rotX - rx) / denom);
     }
 
     public boolean atPoint() {
