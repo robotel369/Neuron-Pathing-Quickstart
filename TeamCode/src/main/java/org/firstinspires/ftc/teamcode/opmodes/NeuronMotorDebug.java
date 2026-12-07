@@ -12,14 +12,12 @@ import org.firstinspires.ftc.teamcode.neuronpathing.NeuronDrive;
 /**
  * Drive motor assignment + direction debug for Neuron Pathing.
  *
- * Hold a face button to spin ONE drive motor at a time:
- *   A = frontLeft    B = frontRight
- *   X = backLeft     Y = backRight
- * Hold RIGHT BUMPER + a face button for the second motor on that corner (8-motor drive):
- *   RB+A = motor1 (FL)   RB+B = motor2 (FR)   RB+X = motor3 (BL)   RB+Y = motor4 (BR)
- * Hold LEFT TRIGGER + a face button to spin BOTH motors on that corner together: they must
- * not fight each other (no buzzing/stalling). If they do, flip that MOTORn_REVERSED in
- * NeuronDrive.
+ * Hold a face button to spin ONE corner of the 8-motor drive. Both motors on that
+ * corner always run together, the same way NeuronDrive drives them:
+ *   A = frontLeft + motor3    B = frontRight + motor4
+ *   X = backLeft + motor2     Y = backRight + motor1
+ * The two motors on a corner must not fight each other (no buzzing/stalling). If they
+ * do, flip that MOTORn_REVERSED in NeuronDrive.
  *
  * What to check (robot on blocks, wheels off the ground):
  *   1. ASSIGNMENT: the wheel that spins is the one named on telemetry.
@@ -50,7 +48,7 @@ public class NeuronMotorDebug extends LinearOpMode {
     private static final double MAX_POWER = 1.00;
 
     private DcMotorEx frontLeft, frontRight, backLeft, backRight;
-    private DcMotorEx motor1, motor2, motor3, motor4; // second motor on FL, FR, BL, BR
+    private DcMotorEx motor1, motor2, motor3, motor4; // second motor on BR, BL, FL, FR
 
     private double testPower = 0.30;
     private boolean useNeuronDefaults = true;
@@ -77,7 +75,7 @@ public class NeuronMotorDebug extends LinearOpMode {
         applyDirections();
 
         telemetry.addLine("Neuron Motor Debug ready");
-        telemetry.addLine("A=FL  B=FR  X=BL  Y=BR (hold); RB+button = motor1-4; LT+button = both");
+        telemetry.addLine("A=FL  B=FR  X=BL  Y=BR (hold) - runs both motors on that corner");
         telemetry.addLine("LB = toggle directions, DPad up/down = power");
         telemetry.addLine("Put the robot on blocks first!");
         telemetry.update();
@@ -87,28 +85,20 @@ public class NeuronMotorDebug extends LinearOpMode {
         while (opModeIsActive()) {
             handleToggles();
 
-            // Only one motor runs at a time; if several buttons are held,
-            // priority is A, B, X, Y so wheels never fight each other.
-            // Which corner (A/B/X/Y), and whether to run the main motor, the second motor
-            // (right bumper) or both (left trigger)
+            // One corner (both of its motors, always together) runs at a time; if several
+            // buttons are held, priority is A, B, X, Y so wheels never fight each other.
             DcMotorEx main = null, second = null;
-            String corner = "none";
-            if (gamepad1.a) { main = frontLeft; second = motor1; corner = "FL"; }
-            else if (gamepad1.b) { main = frontRight; second = motor2; corner = "FR"; }
-            else if (gamepad1.x) { main = backLeft; second = motor3; corner = "BL"; }
-            else if (gamepad1.y) { main = backRight; second = motor4; corner = "BR"; }
-
-            boolean both = gamepad1.left_trigger > 0.5;
-            boolean secondOnly = !both && gamepad1.right_bumper;
-            String active = corner.equals("none") ? "none"
-                    : corner + (both ? " (both motors)" : secondOnly ? " (second motor)" : " (main motor)");
+            String active = "none";
+            if (gamepad1.a) { main = frontLeft; second = motor3; active = "FL (frontLeft + motor3)"; }
+            else if (gamepad1.b) { main = frontRight; second = motor4; active = "FR (frontRight + motor4)"; }
+            else if (gamepad1.x) { main = backLeft; second = motor2; active = "BL (backLeft + motor2)"; }
+            else if (gamepad1.y) { main = backRight; second = motor1; active = "BR (backRight + motor1)"; }
 
             for (DcMotorEx m : allMotors()) {
-                boolean run = (m == main && !secondOnly) || (m == second && (secondOnly || both));
-                m.setPower(run ? testPower : 0);
+                m.setPower(m == main || m == second ? testPower : 0);
             }
 
-            telemetry.addData("Active motor", active);
+            telemetry.addData("Active corner", active);
             telemetry.addData("Test power", "%.2f", testPower);
             telemetry.addData("Directions", useNeuronDefaults
                     ? "NEURON DEFAULT (FL, BL reversed)"
@@ -118,10 +108,10 @@ public class NeuronMotorDebug extends LinearOpMode {
             addMotorLine("frontRight (B)", frontRight);
             addMotorLine("backLeft   (X)", backLeft);
             addMotorLine("backRight  (Y)", backRight);
-            addMotorLine("motor1 FL  (RB+A)", motor1);
-            addMotorLine("motor2 FR  (RB+B)", motor2);
-            addMotorLine("motor3 BL  (RB+X)", motor3);
-            addMotorLine("motor4 BR  (RB+Y)", motor4);
+            addMotorLine("motor3 FL  (A)", motor3);
+            addMotorLine("motor4 FR  (B)", motor4);
+            addMotorLine("motor2 BL  (X)", motor2);
+            addMotorLine("motor1 BR  (Y)", motor1);
             telemetry.update();
         }
 

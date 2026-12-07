@@ -37,14 +37,14 @@ public class NeuronDrive {
     public final NeuronLocalizer localizer;
     private final DcMotorEx frontLeft, frontRight, backLeft, backRight;
     // 8-motor drive: a second motor on each corner, always given the same power as its partner
-    private final DcMotorEx motor1, motor2, motor3, motor4; // FL, FR, BL, BR partners
+    private final DcMotorEx motor1, motor2, motor3, motor4; // BR, BL, FL, FR partners
 
     /** Hardware config names of the second motor on each corner. */
-    public static String MOTOR1_NAME = "motor1"; // with frontLeft
-    public static String MOTOR2_NAME = "motor2"; // with frontRight
-    public static String MOTOR3_NAME = "motor3"; // with backLeft
-    public static String MOTOR4_NAME = "motor4"; // with backRight
-    /** Directions of the second motors. Default = same as their partner (left side reversed).
+    public static String MOTOR1_NAME = "motor1"; // with backRight
+    public static String MOTOR2_NAME = "motor2"; // with backLeft
+    public static String MOTOR3_NAME = "motor3"; // with frontLeft
+    public static String MOTOR4_NAME = "motor4"; // with frontRight
+    /** Directions of the second motors (each motor's own setting, unchanged by the pairing).
      *  If a partner motor fights its corner (check with Neuron Motor Debug), flip it here. */
     public static boolean MOTOR1_REVERSED = true, MOTOR2_REVERSED = false,
             MOTOR3_REVERSED = true, MOTOR4_REVERSED = false;
@@ -59,7 +59,7 @@ public class NeuronDrive {
     private final double trackWidth;
 
     // ---- tunable follower constants (see docs/tuning.md) ----------------------
-    /** Pure-pursuit lookahead distance along the spline, in inches. Smaller cuts corners
+    /** Pure-pursuit lookahead distance along the4 spline, in inches. Smaller cuts corners
      *  tighter but can oscillate; larger drives smoother but wider. */
     public static double lookaheadIn = 14;
     /** Distance from the spline's final point at which NeuronDrive stops pure-pursuit
@@ -268,17 +268,19 @@ public class NeuronDrive {
     // Sets both motors on each corner (8-motor drive) to the same power.
     private void setCornerPowers(double lF, double rF, double lB, double rB) {
         frontLeft.setPower(lF);
-        motor1.setPower(lF);
+        motor3.setPower(lF);
         frontRight.setPower(rF);
-        motor2.setPower(rF);
+        motor4.setPower(rF);
         backLeft.setPower(lB);
-        motor3.setPower(lB);
+        motor2.setPower(lB);
         backRight.setPower(rB);
-        motor4.setPower(rB);
+        motor1.setPower(rB);
     }
 
     /** Max wheel power for drive(), i.e. manual TeleOp driving. */
     public static double teleOpMaxSpeed = 0.75;
+    /** true = drive() treats the robot's back as its front (forward and strafe are flipped). */
+    public static boolean driveReversed = true;
 
     /** Basic robot-centric mecanum drive from gamepad sticks -- for a manual TeleOp.
      *  Left stick drives/strafes, right stick x only turns. */
@@ -295,6 +297,12 @@ public class NeuronDrive {
     /** Same as drive(ly, lx, rx), with your own max wheel power instead of teleOpMaxSpeed. */
     public void drive(double ly, double lx, double rx, double maxSpeed) {
         this.maxSpeed = maxSpeed;
+
+        if (driveReversed) {
+            // The robot's back is its front: flip forward/back and left/right (turning stays the same)
+            ly = -ly;
+            lx = -lx;
+        }
 
         setDrivePower(normalize(
                 ly + rx + lx,

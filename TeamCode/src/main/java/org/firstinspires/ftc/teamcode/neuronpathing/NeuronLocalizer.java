@@ -45,7 +45,6 @@ public class NeuronLocalizer {
     }
 
     public Pose2D getPose() {
-        warnIfNotCalibrated();
         pinpoint.update();
         return new Pose2D(
                 pinpoint.getPosition().getX(DistanceUnit.INCH),
@@ -54,17 +53,14 @@ public class NeuronLocalizer {
     }
 
     public double getAngularVelocityDegPerSec() {
-        warnIfNotCalibrated();
         return pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.DEGREES);
     }
 
     public double velX() {
-        warnIfNotCalibrated();
         return pinpoint.getVelX(DistanceUnit.INCH);
     }
 
     public double velY() {
-        warnIfNotCalibrated();
         return pinpoint.getVelY(DistanceUnit.INCH);
     }
 
@@ -111,9 +107,4 @@ public class NeuronLocalizer {
         }
     }
 
-    private void warnIfNotCalibrated() {
-        if (!calibrated && telemetry != null) {
-            telemetry.log().add("Neuron Pathing: reading Pinpoint pose before calibrate() was called");
-        }
-    }
 }

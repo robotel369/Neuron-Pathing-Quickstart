@@ -25,7 +25,7 @@ public class EightWheelAuto extends LinearOpMode {
     /** Wait this long after START before driving (e.g. to stay out of a partner's way). */
     public static double START_DELAY_MS = 0;
     /** How long to drive, and how hard. */
-    public static double DRIVE_TIME_MS = 1500;
+    public static double DRIVE_TIME_MS = 300;
     public static double DRIVE_POWER = 0.4;
     /** Direction to drive: forward (+1 = forward, -1 = backward) and strafe (+1 = right). */
     public static double FORWARD = 1, STRAFE = 0;
